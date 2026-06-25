@@ -1,0 +1,1471 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>多商品利潤計算器</title>
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #17202a;
+      --muted: #64717f;
+      --line: #d9e0e8;
+      --line-strong: #b9c4d0;
+      --accent: #0f766e;
+      --accent-strong: #0b5f59;
+      --blue: #2563eb;
+      --profit: #0f8f62;
+      --loss: #cf2e2e;
+      --warning: #b7791f;
+      --shadow: 0 18px 45px rgba(28, 37, 48, 0.08);
+      --radius: 8px;
+      --font: "Inter", "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      min-height: 100%;
+    }
+
+    body {
+      min-height: 100%;
+      margin: 0;
+      color: var(--ink);
+      background:
+        linear-gradient(180deg, #f5f7fa 0%, #eef3f6 100%);
+      font-family: var(--font);
+      font-size: 15px;
+      letter-spacing: 0;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .app {
+      width: min(1440px, 100%);
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      display: grid;
+      flex: 0 0 42px;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: var(--radius);
+      color: #ffffff;
+      background: #16202b;
+      box-shadow: 0 12px 24px rgba(22, 32, 43, 0.18);
+      font-weight: 800;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+
+    h1 {
+      font-size: clamp(24px, 3vw, 34px);
+      line-height: 1.1;
+      font-weight: 800;
+    }
+
+    .subtle {
+      color: var(--muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .icon-btn,
+    .text-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--ink);
+      background: var(--surface);
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .icon-btn {
+      width: 38px;
+      padding: 0;
+    }
+
+    .text-btn {
+      padding: 0 12px;
+      white-space: nowrap;
+    }
+
+    .text-btn.primary {
+      border-color: var(--accent);
+      color: #ffffff;
+      background: var(--accent);
+    }
+
+    .icon-btn:hover,
+    .text-btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--line-strong);
+    }
+
+    .text-btn.primary:hover {
+      border-color: var(--accent-strong);
+      background: var(--accent-strong);
+    }
+
+    svg {
+      width: 18px;
+      height: 18px;
+      flex: 0 0 auto;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(340px, 430px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .stack {
+      display: grid;
+      gap: 18px;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-2);
+    }
+
+    .panel-header h2 {
+      font-size: 17px;
+      line-height: 1.2;
+    }
+
+    .panel-body {
+      padding: 18px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    label,
+    .label {
+      color: #425161;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .control {
+      display: flex;
+      align-items: center;
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    .control:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+    }
+
+    .control span {
+      display: inline-flex;
+      align-items: center;
+      align-self: stretch;
+      padding: 0 11px;
+      color: var(--muted);
+      background: #f3f6f8;
+      border-right: 1px solid var(--line);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    input,
+    select {
+      width: 100%;
+      min-width: 0;
+      border: 0;
+      outline: 0;
+      color: var(--ink);
+      background: transparent;
+    }
+
+    input {
+      padding: 10px 11px;
+    }
+
+    select {
+      height: 42px;
+      padding: 0 10px;
+      appearance: auto;
+    }
+
+    input:disabled {
+      color: #697586;
+      background: #f7f9fb;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #eef2f5;
+    }
+
+    .segmented input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .segmented span {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 34px;
+      border-radius: 6px;
+      color: var(--muted);
+      font-weight: 800;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .segmented input:checked + span {
+      color: #ffffff;
+      background: var(--ink);
+      box-shadow: 0 5px 14px rgba(23, 32, 42, 0.16);
+    }
+
+    .segmented.direction input[value="buy"]:checked + span {
+      background: var(--profit);
+    }
+
+    .segmented.direction input[value="sell"]:checked + span {
+      background: var(--loss);
+    }
+
+    .result-panel {
+      min-height: 100%;
+    }
+
+    .result-hero {
+      display: grid;
+      grid-template-columns: minmax(260px, 0.9fr) minmax(260px, 1.1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .lot-block {
+      display: grid;
+      align-content: center;
+      gap: 12px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #101820;
+      color: #ffffff;
+      min-height: 230px;
+    }
+
+    .lot-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .lot-value {
+      font-size: clamp(44px, 8vw, 72px);
+      line-height: 0.95;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .lot-meta {
+      display: grid;
+      gap: 7px;
+      color: rgba(255, 255, 255, 0.76);
+      font-size: 13px;
+    }
+
+    .meter {
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.15);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--profit);
+      transition: width 0.2s ease, background 0.2s ease;
+    }
+
+    .status-card {
+      display: grid;
+      gap: 14px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fbfcfd;
+      min-height: 230px;
+    }
+
+    .status-line {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--profit);
+      box-shadow: 0 0 0 5px rgba(15, 143, 98, 0.12);
+    }
+
+    .status-dot.warning {
+      background: var(--warning);
+      box-shadow: 0 0 0 5px rgba(183, 121, 31, 0.14);
+    }
+
+    .status-dot.error {
+      background: var(--loss);
+      box-shadow: 0 0 0 5px rgba(207, 46, 46, 0.12);
+    }
+
+    .status-line h3 {
+      font-size: 17px;
+      line-height: 1.25;
+    }
+
+    .ticket-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .ticket-cell {
+      display: grid;
+      gap: 5px;
+      min-width: 0;
+      padding: 10px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .ticket-cell span:first-child {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .ticket-cell strong {
+      overflow: hidden;
+      font-size: 16px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    .metric {
+      display: grid;
+      gap: 7px;
+      min-width: 0;
+      padding: 15px;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      background: #ffffff;
+    }
+
+    .metric:nth-child(4n) {
+      border-right: 0;
+    }
+
+    .metric:nth-last-child(-n + 4) {
+      border-bottom: 0;
+    }
+
+    .metric span {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .metric strong {
+      overflow-wrap: anywhere;
+      font-size: 20px;
+      line-height: 1.15;
+    }
+
+    .metric .profit {
+      color: var(--profit);
+    }
+
+    .metric .loss {
+      color: var(--loss);
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .note {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-top: 14px;
+      padding: 12px;
+      border: 1px solid #ead7a3;
+      border-radius: var(--radius);
+      color: #60440f;
+      background: #fff8e6;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .note svg {
+      margin-top: 1px;
+      color: var(--warning);
+    }
+
+    .comparison {
+      display: grid;
+      gap: 0;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .compare-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      background: #ffffff;
+    }
+
+    .compare-row:last-child {
+      border-bottom: 0;
+    }
+
+    .compare-row.header {
+      color: var(--muted);
+      background: var(--surface-2);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .compare-row strong {
+      white-space: nowrap;
+    }
+
+    .footer-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+      flex-wrap: wrap;
+    }
+
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 10;
+      max-width: min(420px, calc(100vw - 44px));
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--ink);
+      background: #ffffff;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 1120px) {
+      .layout,
+      .result-hero {
+        grid-template-columns: 1fr;
+      }
+
+      .metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .metric:nth-child(2n) {
+        border-right: 0;
+      }
+
+      .metric:nth-child(4n) {
+        border-right: 1px solid var(--line);
+      }
+
+      .metric:nth-last-child(-n + 4) {
+        border-bottom: 1px solid var(--line);
+      }
+
+      .metric:nth-last-child(-n + 2) {
+        border-bottom: 0;
+      }
+
+      .spec-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 720px) {
+      .app {
+        padding: 16px;
+      }
+
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .top-actions {
+        justify-content: flex-start;
+        width: 100%;
+      }
+
+      .form-grid,
+      .spec-grid,
+      .metrics,
+      .ticket-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .metric,
+      .metric:nth-child(4n),
+      .metric:nth-child(2n),
+      .metric:nth-last-child(-n + 4),
+      .metric:nth-last-child(-n + 2) {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .metric:last-child {
+        border-bottom: 0;
+      }
+
+      .compare-row {
+        grid-template-columns: 1fr;
+        gap: 4px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">PC</div>
+        <div>
+          <h1>多商品利潤計算器</h1>
+          <p class="subtle">外匯、貴金屬、指數、加密貨幣</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="resetCurrent" type="button" title="重設目前商品規格" aria-label="重設目前商品規格">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v7h7"/></svg>
+        </button>
+        <button class="text-btn primary" id="copyTicket" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          複製摘要
+        </button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <section class="stack" aria-label="交易輸入">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>交易設定</h2>
+            <span class="subtle" id="categoryBadge">貨幣兌</span>
+          </div>
+          <div class="panel-body">
+            <div class="form-grid">
+              <div class="field">
+                <label for="balance">帳戶資金</label>
+                <div class="control"><span>USD</span><input id="balance" type="number" min="0" step="100" value="10000"></div>
+              </div>
+
+              <div class="field">
+                <span class="label">風險模式</span>
+                <div class="segmented" role="radiogroup" aria-label="風險模式">
+                  <label><input type="radio" name="riskMode" value="percent" checked><span>%</span></label>
+                  <label><input type="radio" name="riskMode" value="cash"><span>USD</span></label>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="riskValue">風險值</label>
+                <div class="control"><span id="riskPrefix">%</span><input id="riskValue" type="number" min="0" step="0.1" value="1"></div>
+              </div>
+
+              <div class="field">
+                <span class="label">方向</span>
+                <div class="segmented direction" role="radiogroup" aria-label="交易方向">
+                  <label><input type="radio" name="direction" value="buy" checked><span>做多</span></label>
+                  <label><input type="radio" name="direction" value="sell"><span>做空</span></label>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="category">商品類別</label>
+                <div class="control"><select id="category"></select></div>
+              </div>
+
+              <div class="field">
+                <label for="symbol">商品</label>
+                <div class="control"><select id="symbol"></select></div>
+              </div>
+
+              <div class="field">
+                <label for="entry">進場價</label>
+                <div class="control"><input id="entry" type="number" step="0.00001" value="1.08000"></div>
+              </div>
+
+              <div class="field">
+                <label for="stop">止損價</label>
+                <div class="control"><input id="stop" type="number" step="0.00001" value="1.07000"></div>
+              </div>
+
+              <div class="field full">
+                <label for="takeProfit">止盈價</label>
+                <div class="control"><input id="takeProfit" type="number" step="0.00001" value="1.10000"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>合約設定</h2>
+            <span class="subtle" id="conversionLabel">USD</span>
+          </div>
+          <div class="panel-body">
+            <div class="spec-grid">
+              <div class="field">
+                <label for="contractSize">每 1 手合約量</label>
+                <div class="control"><input id="contractSize" type="number" min="0" step="0.01"></div>
+              </div>
+              <div class="field">
+                <label for="tickSize">點值單位</label>
+                <div class="control"><input id="tickSize" type="number" min="0" step="0.00001"></div>
+              </div>
+              <div class="field">
+                <label for="lotStep">手數步進</label>
+                <div class="control"><input id="lotStep" type="number" min="0.0001" step="0.001"></div>
+              </div>
+              <div class="field">
+                <label for="minLot">最小手數</label>
+                <div class="control"><input id="minLot" type="number" min="0" step="0.001"></div>
+              </div>
+              <div class="field">
+                <label for="maxLot">最大手數</label>
+                <div class="control"><input id="maxLot" type="number" min="0" step="1"></div>
+              </div>
+              <div class="field">
+                <label for="leverage">槓桿</label>
+                <div class="control"><span>1:</span><input id="leverage" type="number" min="1" step="1" value="100"></div>
+              </div>
+              <div class="field">
+                <label for="conversionRate">報價轉 USD</label>
+                <div class="control"><input id="conversionRate" type="number" min="0" step="0.000001" value="1"></div>
+              </div>
+              <div class="field">
+                <label for="priceDigits">價格小數</label>
+                <div class="control"><input id="priceDigits" type="number" min="0" max="8" step="1"></div>
+              </div>
+            </div>
+
+            <div class="note">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+              <span>指數、加密貨幣與部分金屬的合約規格會因券商不同而改變；以交易平台商品規格頁的 Contract Size、Volume Step、Tick Size 為準。</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="stack" aria-label="計算結果">
+        <div class="panel result-panel">
+          <div class="panel-header">
+            <h2>計算結果</h2>
+            <span class="subtle" id="riskTargetLabel">目標風險 USD 100.00</span>
+          </div>
+          <div class="panel-body">
+            <div class="result-hero">
+              <div class="lot-block">
+                <div class="lot-label">
+                  <span>下單手數</span>
+                  <span id="rawLots">原始 0.1000</span>
+                </div>
+                <div class="lot-value" id="lotValue">0.10</div>
+                <div class="lot-meta">
+                  <div class="meter" aria-hidden="true"><div class="meter-fill" id="riskMeter"></div></div>
+                  <div id="meterText">下單風險 USD 100.00 / 目標 USD 100.00</div>
+                </div>
+              </div>
+
+              <div class="status-card">
+                <div class="status-line">
+                  <span class="status-dot" id="statusDot"></span>
+                  <div>
+                    <h3 id="statusTitle">符合風險設定</h3>
+                    <p class="subtle" id="statusText">手數已依照步進向下取整。</p>
+                  </div>
+                </div>
+
+                <div class="ticket-grid">
+                  <div class="ticket-cell"><span>商品</span><strong id="ticketSymbol">EURUSD</strong></div>
+                  <div class="ticket-cell"><span>方向</span><strong id="ticketDirection">Buy</strong></div>
+                  <div class="ticket-cell"><span>手數</span><strong id="ticketVolume">0.10</strong></div>
+                  <div class="ticket-cell"><span>SL</span><strong id="ticketStop">1.07000</strong></div>
+                  <div class="ticket-cell"><span>TP</span><strong id="ticketTakeProfit">1.10000</strong></div>
+                  <div class="ticket-cell"><span>R 倍數</span><strong id="ticketRr">2.00R</strong></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>風險明細</h2>
+            <span class="subtle" id="unitLabel">pip</span>
+          </div>
+          <div class="panel-body">
+            <div class="metrics">
+              <div class="metric"><span>目標風險</span><strong class="loss" id="riskAmount">USD 100.00</strong></div>
+              <div class="metric"><span>實際風險</span><strong class="loss" id="actualRisk">USD 100.00</strong></div>
+              <div class="metric"><span>目標獲利</span><strong class="profit" id="targetProfit">USD 200.00</strong></div>
+              <div class="metric"><span>風報比</span><strong id="rrValue">2.00R</strong></div>
+              <div class="metric"><span>止損距離</span><strong id="stopDistance">100.0 pips</strong></div>
+              <div class="metric"><span>止盈距離</span><strong id="targetDistance">200.0 pips</strong></div>
+              <div class="metric"><span>每手止損</span><strong id="lossPerLot">USD 1,000.00</strong></div>
+              <div class="metric"><span>每手止盈</span><strong id="profitPerLot">USD 2,000.00</strong></div>
+              <div class="metric"><span>每點價值</span><strong id="tickValue">USD 10.00</strong></div>
+              <div class="metric"><span>名目價值</span><strong id="notional">USD 10,800.00</strong></div>
+              <div class="metric"><span>預估保證金</span><strong id="margin">USD 108.00</strong></div>
+              <div class="metric"><span>換算匯率</span><strong id="conversionShown">1.000000</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>手數比較</h2>
+            <span class="subtle" id="stepLabel">step 0.01</span>
+          </div>
+          <div class="panel-body">
+            <div class="comparison">
+              <div class="compare-row header"><span>方式</span><span>手數</span><span>風險</span></div>
+              <div class="compare-row"><span>保守</span><strong id="lotDown">0.10</strong><span id="riskDown">USD 100.00</span></div>
+              <div class="compare-row"><span>最接近</span><strong id="lotNearest">0.10</strong><span id="riskNearest">USD 100.00</span></div>
+              <div class="compare-row"><span>放大一階</span><strong id="lotUp">0.11</strong><span id="riskUp">USD 110.00</span></div>
+            </div>
+            <div class="footer-line">
+              <span id="calcStamp">即時計算</span>
+              <span>本工具只做倉位與風險換算，不構成交易建議。</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const categoryLabels = {
+      forex: "貨幣兌",
+      metals: "貴金屬",
+      indices: "指數",
+      crypto: "加密貨幣"
+    };
+
+    const instruments = [
+      { symbol: "EURUSD", name: "Euro / US Dollar", category: "forex", base: "EUR", quote: "USD", contractSize: 100000, tickSize: 0.0001, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 5, leverage: 100, entry: 1.08, stop: 1.07, takeProfit: 1.10 },
+      { symbol: "GBPUSD", name: "British Pound / US Dollar", category: "forex", base: "GBP", quote: "USD", contractSize: 100000, tickSize: 0.0001, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 5, leverage: 100, entry: 1.27, stop: 1.26, takeProfit: 1.29 },
+      { symbol: "AUDUSD", name: "Australian Dollar / US Dollar", category: "forex", base: "AUD", quote: "USD", contractSize: 100000, tickSize: 0.0001, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 5, leverage: 100, entry: 0.665, stop: 0.655, takeProfit: 0.685 },
+      { symbol: "NZDUSD", name: "New Zealand Dollar / US Dollar", category: "forex", base: "NZD", quote: "USD", contractSize: 100000, tickSize: 0.0001, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 5, leverage: 100, entry: 0.61, stop: 0.60, takeProfit: 0.63 },
+      { symbol: "USDCAD", name: "US Dollar / Canadian Dollar", category: "forex", base: "USD", quote: "CAD", contractSize: 100000, tickSize: 0.0001, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 5, leverage: 100, entry: 1.37, stop: 1.36, takeProfit: 1.39 },
+      { symbol: "USDJPY", name: "US Dollar / Japanese Yen", category: "forex", base: "USD", quote: "JPY", contractSize: 100000, tickSize: 0.01, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 3, leverage: 100, entry: 145.0, stop: 144.0, takeProfit: 147.0 },
+      { symbol: "USDCHF", name: "US Dollar / Swiss Franc", category: "forex", base: "USD", quote: "CHF", contractSize: 100000, tickSize: 0.0001, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 5, leverage: 100, entry: 0.895, stop: 0.885, takeProfit: 0.915 },
+      { symbol: "EURJPY", name: "Euro / Japanese Yen", category: "forex", base: "EUR", quote: "JPY", contractSize: 100000, tickSize: 0.01, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 3, leverage: 100, conversionRate: 0.0069, entry: 156.5, stop: 155.5, takeProfit: 158.5 },
+      { symbol: "GBPJPY", name: "British Pound / Japanese Yen", category: "forex", base: "GBP", quote: "JPY", contractSize: 100000, tickSize: 0.01, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 3, leverage: 100, conversionRate: 0.0069, entry: 184.0, stop: 183.0, takeProfit: 186.0 },
+
+      { symbol: "XAUUSD", name: "Gold Spot", category: "metals", base: "XAU", quote: "USD", contractSize: 100, tickSize: 0.01, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 2, leverage: 100, entry: 2300, stop: 2280, takeProfit: 2340 },
+      { symbol: "XAGUSD", name: "Silver Spot", category: "metals", base: "XAG", quote: "USD", contractSize: 5000, tickSize: 0.001, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 3, leverage: 100, entry: 29.5, stop: 29.0, takeProfit: 30.5 },
+      { symbol: "XPTUSD", name: "Platinum Spot", category: "metals", base: "XPT", quote: "USD", contractSize: 100, tickSize: 0.01, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 2, leverage: 50, entry: 980, stop: 960, takeProfit: 1020 },
+      { symbol: "XPDUSD", name: "Palladium Spot", category: "metals", base: "XPD", quote: "USD", contractSize: 100, tickSize: 0.01, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 2, leverage: 50, entry: 930, stop: 900, takeProfit: 990 },
+      { symbol: "XCUUSD", name: "Copper CFD", category: "metals", base: "XCU", quote: "USD", contractSize: 25000, tickSize: 0.0005, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 4, leverage: 50, entry: 4.5, stop: 4.4, takeProfit: 4.7 },
+
+      { symbol: "US100", name: "Nasdaq 100 CFD", category: "indices", base: "US100", quote: "USD", contractSize: 1, tickSize: 1, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 1, leverage: 100, entry: 20000, stop: 19800, takeProfit: 20400 },
+      { symbol: "US30", name: "Dow Jones 30 CFD", category: "indices", base: "US30", quote: "USD", contractSize: 1, tickSize: 1, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 1, leverage: 100, entry: 39000, stop: 38800, takeProfit: 39400 },
+      { symbol: "US500", name: "S&P 500 CFD", category: "indices", base: "US500", quote: "USD", contractSize: 1, tickSize: 1, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 1, leverage: 100, entry: 5400, stop: 5350, takeProfit: 5500 },
+      { symbol: "GER40", name: "Germany 40 CFD", category: "indices", base: "GER40", quote: "EUR", contractSize: 1, tickSize: 1, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 1, leverage: 100, conversionRate: 1.08, entry: 18500, stop: 18300, takeProfit: 18900 },
+      { symbol: "UK100", name: "UK 100 CFD", category: "indices", base: "UK100", quote: "GBP", contractSize: 1, tickSize: 1, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 1, leverage: 100, conversionRate: 1.27, entry: 8200, stop: 8100, takeProfit: 8400 },
+      { symbol: "JP225", name: "Japan 225 CFD", category: "indices", base: "JP225", quote: "JPY", contractSize: 1, tickSize: 1, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 0, leverage: 100, conversionRate: 0.0069, entry: 39000, stop: 38500, takeProfit: 40000 },
+      { symbol: "HK50", name: "Hong Kong 50 CFD", category: "indices", base: "HK50", quote: "HKD", contractSize: 1, tickSize: 1, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 1, leverage: 100, conversionRate: 0.128, entry: 18500, stop: 18200, takeProfit: 19100 },
+
+      { symbol: "BTCUSD", name: "Bitcoin / US Dollar", category: "crypto", base: "BTC", quote: "USD", contractSize: 1, tickSize: 1, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 2, leverage: 10, entry: 65000, stop: 63000, takeProfit: 69000 },
+      { symbol: "ETHUSD", name: "Ethereum / US Dollar", category: "crypto", base: "ETH", quote: "USD", contractSize: 1, tickSize: 0.1, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 2, leverage: 10, entry: 3400, stop: 3300, takeProfit: 3600 },
+      { symbol: "SOLUSD", name: "Solana / US Dollar", category: "crypto", base: "SOL", quote: "USD", contractSize: 1, tickSize: 0.01, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 3, leverage: 5, entry: 150, stop: 140, takeProfit: 170 }
+    ];
+
+    const storageKeys = {
+      state: "multiProductProfitCalculator.state.v1",
+      specs: "multiProductProfitCalculator.specs.v1"
+    };
+
+    const $ = (selector) => document.querySelector(selector);
+    const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+
+    const els = {
+      balance: $("#balance"),
+      riskValue: $("#riskValue"),
+      riskPrefix: $("#riskPrefix"),
+      category: $("#category"),
+      symbol: $("#symbol"),
+      entry: $("#entry"),
+      stop: $("#stop"),
+      takeProfit: $("#takeProfit"),
+      contractSize: $("#contractSize"),
+      tickSize: $("#tickSize"),
+      lotStep: $("#lotStep"),
+      minLot: $("#minLot"),
+      maxLot: $("#maxLot"),
+      leverage: $("#leverage"),
+      conversionRate: $("#conversionRate"),
+      priceDigits: $("#priceDigits"),
+      categoryBadge: $("#categoryBadge"),
+      conversionLabel: $("#conversionLabel"),
+      riskTargetLabel: $("#riskTargetLabel"),
+      rawLots: $("#rawLots"),
+      lotValue: $("#lotValue"),
+      riskMeter: $("#riskMeter"),
+      meterText: $("#meterText"),
+      statusDot: $("#statusDot"),
+      statusTitle: $("#statusTitle"),
+      statusText: $("#statusText"),
+      ticketSymbol: $("#ticketSymbol"),
+      ticketDirection: $("#ticketDirection"),
+      ticketVolume: $("#ticketVolume"),
+      ticketStop: $("#ticketStop"),
+      ticketTakeProfit: $("#ticketTakeProfit"),
+      ticketRr: $("#ticketRr"),
+      unitLabel: $("#unitLabel"),
+      riskAmount: $("#riskAmount"),
+      actualRisk: $("#actualRisk"),
+      targetProfit: $("#targetProfit"),
+      rrValue: $("#rrValue"),
+      stopDistance: $("#stopDistance"),
+      targetDistance: $("#targetDistance"),
+      lossPerLot: $("#lossPerLot"),
+      profitPerLot: $("#profitPerLot"),
+      tickValue: $("#tickValue"),
+      notional: $("#notional"),
+      margin: $("#margin"),
+      conversionShown: $("#conversionShown"),
+      stepLabel: $("#stepLabel"),
+      lotDown: $("#lotDown"),
+      riskDown: $("#riskDown"),
+      lotNearest: $("#lotNearest"),
+      riskNearest: $("#riskNearest"),
+      lotUp: $("#lotUp"),
+      riskUp: $("#riskUp"),
+      calcStamp: $("#calcStamp"),
+      copyTicket: $("#copyTicket"),
+      resetCurrent: $("#resetCurrent"),
+      toast: $("#toast")
+    };
+
+    let latestCalc = null;
+
+    function loadJson(key, fallback) {
+      try {
+        return JSON.parse(localStorage.getItem(key)) ?? fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveJson(key, value) {
+      localStorage.setItem(key, JSON.stringify(value));
+    }
+
+    function getBaseInstrument(symbol) {
+      return instruments.find((item) => item.symbol === symbol) ?? instruments[0];
+    }
+
+    function getSpec(symbol = els.symbol.value) {
+      const savedSpecs = loadJson(storageKeys.specs, {});
+      return { ...getBaseInstrument(symbol), ...(savedSpecs[symbol] ?? {}) };
+    }
+
+    function num(input, fallback = 0) {
+      const value = Number(input.value);
+      return Number.isFinite(value) ? value : fallback;
+    }
+
+    function formatMoney(value) {
+      if (!Number.isFinite(value)) return "USD --";
+      return new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(value).replace("$", "USD ");
+    }
+
+    function formatNumber(value, digits = 2) {
+      if (!Number.isFinite(value)) return "--";
+      return new Intl.NumberFormat("en-US", {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: digits
+      }).format(value);
+    }
+
+    function decimalPlaces(value) {
+      const text = String(value);
+      if (text.includes("e-")) return Number(text.split("e-")[1]);
+      return text.includes(".") ? text.split(".")[1].length : 0;
+    }
+
+    function rounded(value, places = 8) {
+      const factor = 10 ** places;
+      return Math.round((value + Number.EPSILON) * factor) / factor;
+    }
+
+    function floorToStep(value, step) {
+      if (!Number.isFinite(value) || !Number.isFinite(step) || step <= 0) return 0;
+      return rounded(Math.floor((value + 1e-12) / step) * step, decimalPlaces(step) + 4);
+    }
+
+    function ceilToStep(value, step) {
+      if (!Number.isFinite(value) || !Number.isFinite(step) || step <= 0) return 0;
+      return rounded(Math.ceil((value - 1e-12) / step) * step, decimalPlaces(step) + 4);
+    }
+
+    function nearestToStep(value, step) {
+      if (!Number.isFinite(value) || !Number.isFinite(step) || step <= 0) return 0;
+      return rounded(Math.round(value / step) * step, decimalPlaces(step) + 4);
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(Math.max(value, min), max);
+    }
+
+    function lotText(value, step = 0.01) {
+      if (!Number.isFinite(value)) return "--";
+      const places = clamp(decimalPlaces(step), 2, 4);
+      return value.toFixed(places);
+    }
+
+    function priceText(value, digits = 5) {
+      if (!Number.isFinite(value)) return "--";
+      return Number(value).toFixed(clamp(digits, 0, 8));
+    }
+
+    function selectedRiskMode() {
+      return $("input[name='riskMode']:checked").value;
+    }
+
+    function selectedDirection() {
+      return $("input[name='direction']:checked").value;
+    }
+
+    function setRiskMode(mode) {
+      const radio = $(`input[name='riskMode'][value='${mode}']`);
+      if (radio) radio.checked = true;
+    }
+
+    function setDirection(direction) {
+      const radio = $(`input[name='direction'][value='${direction}']`);
+      if (radio) radio.checked = true;
+    }
+
+    function requiresManualConversion(spec) {
+      if (spec.quote === "USD") return false;
+      if (spec.category === "forex" && spec.base === "USD") return false;
+      return true;
+    }
+
+    function conversionRate(spec, entry) {
+      if (spec.quote === "USD") {
+        return { rate: 1, mode: "報價幣 USD" };
+      }
+
+      if (spec.category === "forex" && spec.base === "USD") {
+        const rate = entry > 0 ? 1 / entry : 0;
+        return { rate, mode: "依進場價換算" };
+      }
+
+      return { rate: num(els.conversionRate, spec.conversionRate ?? 1), mode: `${spec.quote} 轉 USD` };
+    }
+
+    function readEditableSpec() {
+      const base = getBaseInstrument(els.symbol.value);
+      return {
+        ...base,
+        contractSize: num(els.contractSize, base.contractSize),
+        tickSize: num(els.tickSize, base.tickSize),
+        minLot: num(els.minLot, base.minLot),
+        maxLot: num(els.maxLot, base.maxLot),
+        lotStep: num(els.lotStep, base.lotStep),
+        leverage: num(els.leverage, base.leverage),
+        conversionRate: num(els.conversionRate, base.conversionRate ?? 1),
+        digits: Math.round(num(els.priceDigits, base.digits))
+      };
+    }
+
+    function saveCurrentSpec() {
+      const symbol = els.symbol.value;
+      const spec = readEditableSpec();
+      const savedSpecs = loadJson(storageKeys.specs, {});
+      savedSpecs[symbol] = {
+        contractSize: spec.contractSize,
+        tickSize: spec.tickSize,
+        minLot: spec.minLot,
+        maxLot: spec.maxLot,
+        lotStep: spec.lotStep,
+        leverage: spec.leverage,
+        conversionRate: spec.conversionRate,
+        digits: spec.digits
+      };
+      saveJson(storageKeys.specs, savedSpecs);
+    }
+
+    function saveState() {
+      saveJson(storageKeys.state, {
+        balance: els.balance.value,
+        riskValue: els.riskValue.value,
+        riskMode: selectedRiskMode(),
+        direction: selectedDirection(),
+        category: els.category.value,
+        symbol: els.symbol.value,
+        entry: els.entry.value,
+        stop: els.stop.value,
+        takeProfit: els.takeProfit.value
+      });
+    }
+
+    function fillCategories() {
+      els.category.innerHTML = Object.entries(categoryLabels)
+        .map(([value, label]) => `<option value="${value}">${label}</option>`)
+        .join("");
+    }
+
+    function fillSymbols(category, preferredSymbol) {
+      const list = instruments.filter((item) => item.category === category);
+      els.symbol.innerHTML = list.map((item) => `<option value="${item.symbol}">${item.symbol} · ${item.name}</option>`).join("");
+      if (preferredSymbol && list.some((item) => item.symbol === preferredSymbol)) {
+        els.symbol.value = preferredSymbol;
+      }
+    }
+
+    function setInputValue(input, value) {
+      input.value = Number.isFinite(Number(value)) ? String(value) : "";
+    }
+
+    function setPriceInputsForSpec(spec) {
+      els.entry.step = String(spec.tickSize);
+      els.stop.step = String(spec.tickSize);
+      els.takeProfit.step = String(spec.tickSize);
+      els.entry.value = priceText(spec.entry, spec.digits);
+      els.stop.value = priceText(spec.stop, spec.digits);
+      els.takeProfit.value = priceText(spec.takeProfit, spec.digits);
+    }
+
+    function applySpecToEditor(spec) {
+      setInputValue(els.contractSize, spec.contractSize);
+      setInputValue(els.tickSize, spec.tickSize);
+      setInputValue(els.lotStep, spec.lotStep);
+      setInputValue(els.minLot, spec.minLot);
+      setInputValue(els.maxLot, spec.maxLot);
+      setInputValue(els.leverage, spec.leverage);
+      setInputValue(els.priceDigits, spec.digits);
+      els.conversionRate.disabled = !requiresManualConversion(spec);
+      setInputValue(els.conversionRate, requiresManualConversion(spec) ? (spec.conversionRate ?? 1) : 1);
+      els.conversionLabel.textContent = `${spec.quote} → USD`;
+      els.categoryBadge.textContent = categoryLabels[spec.category] ?? spec.category;
+    }
+
+    function loadInstrument(symbol, withDefaultPrices = true) {
+      const spec = getSpec(symbol);
+      applySpecToEditor(spec);
+      if (withDefaultPrices) setPriceInputsForSpec(spec);
+      recalc();
+    }
+
+    function distanceLabel(spec) {
+      return spec.category === "forex" ? "pips" : "points";
+    }
+
+    function status(type, title, text) {
+      els.statusDot.className = `status-dot ${type === "ok" ? "" : type}`;
+      els.statusTitle.textContent = title;
+      els.statusText.textContent = text;
+    }
+
+    function calculateNotionalUsd(spec, lots, entry, quoteToUsd) {
+      if (!Number.isFinite(lots) || lots <= 0) return 0;
+
+      if (spec.category === "forex") {
+        if (spec.base === "USD") return spec.contractSize * lots;
+        if (spec.quote === "USD") return spec.contractSize * lots * entry;
+        return spec.contractSize * lots * entry * quoteToUsd;
+      }
+
+      return spec.contractSize * lots * entry * quoteToUsd;
+    }
+
+    function updateConversionInput(spec, entry, quoteToUsd, mode) {
+      const manual = requiresManualConversion(spec);
+      els.conversionRate.disabled = !manual;
+      if (!manual) els.conversionRate.value = quoteToUsd ? rounded(quoteToUsd, 8) : "";
+      els.conversionLabel.textContent = mode;
+    }
+
+    function recalc() {
+      const spec = readEditableSpec();
+      const balance = num(els.balance);
+      const riskValue = num(els.riskValue);
+      const entry = num(els.entry);
+      const stop = num(els.stop);
+      const takeProfit = num(els.takeProfit);
+      const direction = selectedDirection();
+      const riskMode = selectedRiskMode();
+      const riskAmount = riskMode === "percent" ? balance * (riskValue / 100) : riskValue;
+      const riskPrefix = riskMode === "percent" ? "%" : "USD";
+      const conversion = conversionRate(spec, entry);
+      const quoteToUsd = conversion.rate;
+      const step = spec.lotStep > 0 ? spec.lotStep : 0.01;
+      const minLot = Math.max(0, spec.minLot);
+      const maxLot = Math.max(minLot, spec.maxLot);
+      const stopDistance = Math.abs(entry - stop);
+      const targetDistance = Math.abs(takeProfit - entry);
+      const perPriceUnitUsd = spec.contractSize * quoteToUsd;
+      const lossPerLot = stopDistance * perPriceUnitUsd;
+      const profitPerLot = targetDistance * perPriceUnitUsd;
+      const rawLots = riskAmount > 0 && lossPerLot > 0 ? riskAmount / lossPerLot : 0;
+      const downLots = clamp(floorToStep(rawLots, step), 0, maxLot);
+      const nearestLots = clamp(nearestToStep(rawLots, step), 0, maxLot);
+      const upLots = clamp(ceilToStep(rawLots, step), 0, maxLot);
+      let recommendedLots = downLots;
+
+      if (rawLots > 0 && recommendedLots < minLot) recommendedLots = minLot;
+      if (recommendedLots > maxLot) recommendedLots = maxLot;
+
+      const actualRisk = recommendedLots * lossPerLot;
+      const targetProfit = recommendedLots * profitPerLot;
+      const rr = lossPerLot > 0 ? profitPerLot / lossPerLot : 0;
+      const tickValue = spec.tickSize * perPriceUnitUsd;
+      const notional = calculateNotionalUsd(spec, recommendedLots, entry, quoteToUsd);
+      const margin = spec.leverage > 0 ? notional / spec.leverage : 0;
+      const unit = distanceLabel(spec);
+      const unitStop = spec.tickSize > 0 ? stopDistance / spec.tickSize : 0;
+      const unitTarget = spec.tickSize > 0 ? targetDistance / spec.tickSize : 0;
+      const isBuy = direction === "buy";
+      const pointDirectionOk = isBuy ? stop < entry && takeProfit > entry : stop > entry && takeProfit < entry;
+      const valid = [balance, riskValue, entry, stop, takeProfit, quoteToUsd, spec.contractSize, spec.tickSize].every((value) => Number.isFinite(value))
+        && riskAmount > 0
+        && entry > 0
+        && stopDistance > 0
+        && quoteToUsd > 0
+        && spec.contractSize > 0
+        && spec.tickSize > 0;
+
+      els.riskPrefix.textContent = riskPrefix;
+      els.riskTargetLabel.textContent = `目標風險 ${formatMoney(riskAmount)}`;
+      els.rawLots.textContent = `原始 ${rawLots ? lotText(rawLots, 0.0001) : "--"}`;
+      els.lotValue.textContent = valid ? lotText(recommendedLots, step) : "--";
+      els.meterText.textContent = `${formatMoney(actualRisk)} / 目標 ${formatMoney(riskAmount)}`;
+      els.riskMeter.style.width = `${clamp(riskAmount > 0 ? (actualRisk / riskAmount) * 100 : 0, 0, 140)}%`;
+      els.riskMeter.style.background = actualRisk <= riskAmount ? "var(--profit)" : "var(--loss)";
+
+      els.ticketSymbol.textContent = spec.symbol;
+      els.ticketDirection.textContent = isBuy ? "Buy" : "Sell";
+      els.ticketVolume.textContent = valid ? lotText(recommendedLots, step) : "--";
+      els.ticketStop.textContent = priceText(stop, spec.digits);
+      els.ticketTakeProfit.textContent = priceText(takeProfit, spec.digits);
+      els.ticketRr.textContent = `${formatNumber(rr, 2)}R`;
+
+      els.unitLabel.textContent = unit;
+      els.riskAmount.textContent = formatMoney(riskAmount);
+      els.actualRisk.textContent = formatMoney(actualRisk);
+      els.targetProfit.textContent = formatMoney(targetProfit);
+      els.rrValue.textContent = `${formatNumber(rr, 2)}R`;
+      els.stopDistance.textContent = `${formatNumber(unitStop, 1)} ${unit}`;
+      els.targetDistance.textContent = `${formatNumber(unitTarget, 1)} ${unit}`;
+      els.lossPerLot.textContent = formatMoney(lossPerLot);
+      els.profitPerLot.textContent = formatMoney(profitPerLot);
+      els.tickValue.textContent = formatMoney(tickValue);
+      els.notional.textContent = formatMoney(notional);
+      els.margin.textContent = formatMoney(margin);
+      els.conversionShown.textContent = Number.isFinite(quoteToUsd) ? quoteToUsd.toFixed(6) : "--";
+      els.stepLabel.textContent = `step ${lotText(step, step)}`;
+      els.lotDown.textContent = lotText(downLots, step);
+      els.riskDown.textContent = formatMoney(downLots * lossPerLot);
+      els.lotNearest.textContent = lotText(nearestLots, step);
+      els.riskNearest.textContent = formatMoney(nearestLots * lossPerLot);
+      els.lotUp.textContent = lotText(upLots, step);
+      els.riskUp.textContent = formatMoney(upLots * lossPerLot);
+      els.calcStamp.textContent = `即時計算 · ${new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" })}`;
+
+      updateConversionInput(spec, entry, quoteToUsd, conversion.mode);
+
+      if (!valid) {
+        status("error", "請補齊有效數值", "確認帳戶資金、風險、進場價、止損價與合約量皆大於 0。");
+      } else if (!pointDirectionOk) {
+        status("warning", "方向與點位不一致", "做多時止損需低於進場、止盈需高於進場；做空則相反。");
+      } else if (rawLots > 0 && rawLots < minLot) {
+        status("warning", "低於最小手數", `依目前止損距離，${lotText(minLot, step)} 手會讓風險高於設定值。`);
+      } else if (actualRisk > riskAmount + 0.01) {
+        status("warning", "步進後風險偏高", "目前商品的手數步進或最小手數讓實際風險超過目標。");
+      } else {
+        status("ok", "符合風險設定", "手數已依照步進向下取整。");
+      }
+
+      latestCalc = {
+        spec,
+        balance,
+        riskAmount,
+        direction,
+        entry,
+        stop,
+        takeProfit,
+        recommendedLots,
+        actualRisk,
+        targetProfit,
+        rr,
+        lossPerLot,
+        profitPerLot,
+        quoteToUsd,
+        margin,
+        notional,
+        valid
+      };
+
+      saveState();
+    }
+
+    function showToast(message) {
+      els.toast.textContent = message;
+      els.toast.classList.add("show");
+      window.clearTimeout(showToast.timer);
+      showToast.timer = window.setTimeout(() => els.toast.classList.remove("show"), 2200);
+    }
+
+    function copySummary() {
+      if (!latestCalc || !latestCalc.valid) {
+        showToast("目前沒有可複製的有效計算。");
+        return;
+      }
+
+      const { spec, direction, entry, stop, takeProfit, recommendedLots, riskAmount, actualRisk, targetProfit, rr, margin, notional } = latestCalc;
+      const step = spec.lotStep > 0 ? spec.lotStep : 0.01;
+      const text = [
+        "倉位摘要",
+        `商品：${spec.symbol} (${categoryLabels[spec.category]})`,
+        `方向：${direction === "buy" ? "Buy" : "Sell"}`,
+        `Volume：${lotText(recommendedLots, step)}`,
+        `Entry：${priceText(entry, spec.digits)}`,
+        `SL：${priceText(stop, spec.digits)}`,
+        `TP：${priceText(takeProfit, spec.digits)}`,
+        `目標風險：${formatMoney(riskAmount)}`,
+        `實際風險：${formatMoney(actualRisk)}`,
+        `預估獲利：${formatMoney(targetProfit)}`,
+        `風報比：${formatNumber(rr, 2)}R`,
+        `名目價值：${formatMoney(notional)}`,
+        `預估保證金：${formatMoney(margin)}`,
+        `Contract Size：${formatNumber(spec.contractSize, 6)}`,
+        `Lot Step：${lotText(step, step)}`
+      ].join("\n");
+
+      navigator.clipboard?.writeText(text)
+        .then(() => showToast("摘要已複製。"))
+        .catch(() => showToast("瀏覽器未允許剪貼簿，請手動複製畫面數值。"));
+    }
+
+    function resetCurrentSpec() {
+      const symbol = els.symbol.value;
+      const savedSpecs = loadJson(storageKeys.specs, {});
+      delete savedSpecs[symbol];
+      saveJson(storageKeys.specs, savedSpecs);
+      loadInstrument(symbol, false);
+      showToast(`${symbol} 規格已重設。`);
+    }
+
+    function init() {
+      fillCategories();
+      const saved = loadJson(storageKeys.state, {});
+      const initialCategory = saved.category && categoryLabels[saved.category] ? saved.category : "forex";
+      els.category.value = initialCategory;
+      fillSymbols(initialCategory, saved.symbol);
+      loadInstrument(els.symbol.value);
+
+      if (saved.balance) els.balance.value = saved.balance;
+      if (saved.riskValue) els.riskValue.value = saved.riskValue;
+      if (saved.riskMode) setRiskMode(saved.riskMode);
+      if (saved.direction) setDirection(saved.direction);
+      if (saved.entry) els.entry.value = saved.entry;
+      if (saved.stop) els.stop.value = saved.stop;
+      if (saved.takeProfit) els.takeProfit.value = saved.takeProfit;
+
+      recalc();
+    }
+
+    els.category.addEventListener("change", () => {
+      fillSymbols(els.category.value);
+      loadInstrument(els.symbol.value);
+      saveState();
+    });
+
+    els.symbol.addEventListener("change", () => {
+      loadInstrument(els.symbol.value);
+      saveState();
+    });
+
+    [
+      els.balance,
+      els.riskValue,
+      els.entry,
+      els.stop,
+      els.takeProfit
+    ].forEach((input) => input.addEventListener("input", recalc));
+
+    [
+      els.contractSize,
+      els.tickSize,
+      els.lotStep,
+      els.minLot,
+      els.maxLot,
+      els.leverage,
+      els.conversionRate,
+      els.priceDigits
+    ].forEach((input) => input.addEventListener("input", () => {
+      saveCurrentSpec();
+      recalc();
+    }));
+
+    $$("input[name='riskMode'], input[name='direction']").forEach((input) => input.addEventListener("change", recalc));
+    els.copyTicket.addEventListener("click", copySummary);
+    els.resetCurrent.addEventListener("click", resetCurrentSpec);
+
+    init();
+  </script>
+</body>
+</html>
